@@ -1,0 +1,13 @@
+Artificial Intelligence Research
+
+Artificial Intelligence is a branch of computer science that focuses on building systems capable of performing tasks that typically require human intelligence.
+
+Machine Learning is a subset of Artificial Intelligence. It enables computer systems to learn patterns from data and improve their performance without being explicitly programmed for every task.
+
+Deep Learning is a specialized area of Machine Learning that uses artificial neural networks with multiple layers to learn complex patterns.
+
+Natural Language Processing enables computers to understand, interpret, and generate human language.
+
+Retrieval Augmented Generation combines information retrieval with generative AI. It allows language models to generate responses using relevant information retrieved from external documents.
+
+Multi Agent Systems consist of multiple autonomous agents that collaborate to accomplish complex tasks. Each agent can have specialized responsibilities such as planning, research, analysis, and verification.
