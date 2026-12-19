@@ -1,12 +1,23 @@
 from pathlib import Path
 from pypdf import PdfReader
+from sentence_transformers import SentenceTransformer
 
 
 class KnowledgeAgent:
     """
-    Knowledge Agent responsible for loading documents
-    and dividing their content into smaller chunks.
+    Knowledge Agent responsible for:
+    1. Loading PDF and TXT documents.
+    2. Extracting document text.
+    3. Dividing text into smaller chunks.
+    4. Generating semantic embeddings.
     """
+
+    def __init__(self):
+        self.model = None
+
+    # -----------------------------------------
+    # 1. DOCUMENT LOADING
+    # -----------------------------------------
 
     def load_document(self, file_path: str) -> list[dict]:
 
@@ -19,7 +30,7 @@ class KnowledgeAgent:
 
         documents = []
 
-        # Extract text from PDF
+        # PDF document extraction
         if path.suffix.lower() == ".pdf":
 
             reader = PdfReader(str(path))
@@ -31,13 +42,14 @@ class KnowledgeAgent:
                 text = page.extract_text() or ""
 
                 if text.strip():
+
                     documents.append({
                         "content": text,
                         "source": path.name,
                         "page": page_number
                     })
 
-        # Extract text from TXT
+        # TXT document extraction
         elif path.suffix.lower() == ".txt":
 
             text = path.read_text(
@@ -45,6 +57,7 @@ class KnowledgeAgent:
             )
 
             if text.strip():
+
                 documents.append({
                     "content": text,
                     "source": path.name,
@@ -57,6 +70,10 @@ class KnowledgeAgent:
             )
 
         return documents
+
+    # -----------------------------------------
+    # 2. TEXT CHUNKING
+    # -----------------------------------------
 
     def chunk_text(
         self,
@@ -72,7 +89,8 @@ class KnowledgeAgent:
 
         if overlap < 0 or overlap >= chunk_size:
             raise ValueError(
-                "Overlap must be non-negative and smaller than chunk size."
+                "Overlap must be non-negative "
+                "and smaller than chunk size."
             )
 
         words = text.split()
@@ -93,6 +111,10 @@ class KnowledgeAgent:
 
         return chunks
 
+    # -----------------------------------------
+    # 3. DOCUMENT PROCESSING
+    # -----------------------------------------
+
     def process_document(
         self,
         file_path: str,
@@ -104,6 +126,8 @@ class KnowledgeAgent:
 
         processed_chunks = []
 
+        chunk_id = 1
+
         for document in documents:
 
             chunks = self.chunk_text(
@@ -112,15 +136,70 @@ class KnowledgeAgent:
                 overlap
             )
 
-            for index, chunk in enumerate(
-                chunks, start=1
-            ):
+            for chunk in chunks:
 
                 processed_chunks.append({
-                    "chunk_id": index,
+
+                    "chunk_id": chunk_id,
                     "content": chunk,
                     "source": document["source"],
                     "page": document["page"]
+
                 })
 
+                chunk_id += 1
+
         return processed_chunks
+
+    # -----------------------------------------
+    # 4. EMBEDDING GENERATION
+    # -----------------------------------------
+
+    def generate_embeddings(
+        self,
+        chunks: list[dict]
+    ) -> list[dict]:
+
+        if not chunks:
+            return []
+
+        # Load model only once per agent instance
+        if self.model is None:
+
+            print("\nLoading embedding model...")
+
+            self.model = SentenceTransformer(
+                "sentence-transformers/all-MiniLM-L6-v2",
+                device="cpu"
+            )
+
+        texts = [
+            chunk["content"]
+            for chunk in chunks
+        ]
+
+        print("\nGenerating embeddings...")
+
+        embeddings = self.model.encode(
+            texts,
+            batch_size=8,
+            show_progress_bar=True,
+            convert_to_numpy=True,
+            normalize_embeddings=True
+        )
+
+        embedded_chunks = []
+
+        for chunk, embedding in zip(
+            chunks, embeddings
+        ):
+
+            embedded_chunks.append({
+
+                **chunk,
+
+                "embedding": embedding.tolist()
+
+            })
+
+        return embedded_chunks
